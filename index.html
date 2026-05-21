@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grade IX — Academic Performance Dashboard · Borivali</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{
+  --bg:#f7f6f3;--surface:#ffffff;--surface2:#f0efe9;--border:#e2e0d8;
+  --text:#1a1916;--text2:#6b6860;--text3:#a8a59f;
+  --blue:#2563eb;--blue-bg:#eff6ff;--blue-text:#1d4ed8;
+  --green:#15803d;--green-bg:#f0fdf4;
+  --red:#dc2626;--red-bg:#fef2f2;
+  --amber:#d97706;--amber-bg:#fffbeb;
+  --r:10px;--r-lg:14px;
+  --shadow:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#141412;--surface:#1e1d1a;--surface2:#252420;--border:#2e2d29;
+    --text:#f0efe9;--text2:#8a8880;--text3:#4a4945;
+    --blue:#60a5fa;--blue-bg:#1e3a5f;--blue-text:#93c5fd;
+    --green:#4ade80;--green-bg:#14532d;
+    --red:#f87171;--red-bg:#450a0a;
+    --amber:#fcd34d;--amber-bg:#451a03;
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.6;min-height:100vh}
+
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:20px 32px;display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.school-tag{font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:4px}
+.header h1{font-size:22px;font-weight:600;color:var(--text);letter-spacing:-.3px}
+.header-meta{font-size:12px;color:var(--text2);margin-top:2px}
+.badge-row{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.badge{font-size:11px;font-weight:500;padding:3px 10px;border-radius:99px;border:1px solid var(--border);color:var(--text2);background:var(--surface2);font-family:'DM Mono',monospace}
+
+.container{max-width:1200px;margin:0 auto;padding:28px 32px}
+.section-label{font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin-bottom:12px}
+
+.metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:28px}
+.metric{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px 18px;box-shadow:var(--shadow)}
+.metric-label{font-size:11px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px}
+.metric-value{font-size:28px;font-weight:600;color:var(--text);line-height:1;letter-spacing:-.5px;font-family:'DM Mono',monospace}
+.metric-sub{font-size:11px;color:var(--text3);margin-top:5px}
+.metric.accent{border-left:3px solid var(--blue)}
+
+.tabs{display:flex;gap:4px;margin-bottom:20px;background:var(--surface2);padding:4px;border-radius:var(--r);width:fit-content;border:1px solid var(--border)}
+.tab{padding:6px 16px;font-size:13px;font-weight:500;border:none;background:transparent;color:var(--text2);border-radius:6px;cursor:pointer;transition:all .15s;font-family:'DM Sans',sans-serif}
+.tab:hover{color:var(--text);background:var(--surface)}
+.tab.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+
+.chart-grid{display:grid;grid-template-columns:3fr 2fr;gap:16px;margin-bottom:28px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:20px;box-shadow:var(--shadow)}
+.card-title{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.card-title .dot{width:8px;height:8px;border-radius:50%;background:var(--blue);display:inline-block;flex-shrink:0}
+
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)}
+.leg-sq{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow);margin-bottom:28px}
+table{width:100%;border-collapse:collapse}
+thead tr{background:var(--surface2)}
+th{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);padding:10px 16px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:11px 16px;border-bottom:1px solid var(--border);vertical-align:middle;font-size:13px}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:var(--surface2)}
+
+.pill{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px;font-family:'DM Mono',monospace;white-space:nowrap}
+.pill-hi{background:var(--green-bg);color:var(--green)}
+.pill-lo{background:var(--red-bg);color:var(--red)}
+.pill-mid{background:var(--blue-bg);color:var(--blue-text)}
+.pill-warn{background:var(--amber-bg);color:var(--amber)}
+.pill-na{background:var(--surface2);color:var(--text3);border:1px solid var(--border)}
+
+.bar-bg{background:var(--surface2);border-radius:99px;height:6px;width:100%;overflow:hidden;min-width:80px}
+.bar-fill{height:6px;border-radius:99px;transition:width .4s ease}
+
+.div-tag{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:6px;font-size:12px;font-weight:700;font-family:'DM Mono',monospace;background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+
+/* Lollipop chart */
+#lollipop-wrap{width:100%;overflow:hidden}
+.lollipop-row{display:flex;align-items:center;gap:0;margin-bottom:14px;position:relative}
+.lollipop-div{font-size:12px;font-weight:700;font-family:'DM Mono',monospace;width:28px;flex-shrink:0;color:var(--text2)}
+.lollipop-track{flex:1;position:relative;height:2px;background:var(--border);border-radius:1px}
+.lollipop-stem{position:absolute;top:0;height:2px;border-radius:1px;transition:width .5s ease}
+.lollipop-circle{position:absolute;top:50%;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:50%;border:2.5px solid;background:var(--surface);transition:left .5s ease;cursor:pointer}
+.lollipop-circle:hover::after{content:attr(data-tip);position:absolute;left:18px;top:-4px;background:var(--text);color:var(--surface);font-size:10px;padding:3px 7px;border-radius:5px;white-space:nowrap;pointer-events:none;font-family:'DM Mono',monospace;z-index:10}
+.lollipop-label{font-size:11px;font-family:'DM Mono',monospace;font-weight:500;min-width:42px;text-align:right;color:var(--text);margin-left:10px;flex-shrink:0}
+.lollipop-na{font-size:11px;color:var(--text3);font-style:italic;margin-left:6px}
+.lollipop-legend{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+.lollipop-legend-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2)}
+.lollipop-legend-circle{width:12px;height:12px;border-radius:50%;border:2.5px solid}
+
+.stream-note{font-size:11px;color:var(--text3);padding:10px 14px;background:var(--surface2);border-radius:var(--r);border:1px solid var(--border);margin-bottom:8px}
+
+.footer{border-top:1px solid var(--border);padding:16px 32px;font-size:11px;color:var(--text3);display:flex;justify-content:space-between;align-items:center}
+
+@media(max-width:900px){
+  .metrics{grid-template-columns:repeat(3,1fr)}
+  .chart-grid{grid-template-columns:1fr}
+  .container{padding:20px 16px}
+  .header{padding:16px}
+}
+@media(max-width:600px){
+  .metrics{grid-template-columns:1fr 1fr}
+  .tabs{width:100%;overflow-x:auto}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="school-tag">Borivali · Academic Year</div>
+    <h1>Grade IX — Performance Dashboard</h1>
+    <div class="header-meta">Mathematics · Science · English · Hindi / Marathi · Social Studies</div>
+    <div class="badge-row">
+      <span class="badge">221 students</span>
+      <span class="badge">Div L M N O P Q</span>
+      <span class="badge">Sem I + II Combined</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="section-label">Grade-wide averages</div>
+  <div class="metrics">
+    <div class="metric accent">
+      <div class="metric-label">Total students</div>
+      <div class="metric-value">221</div>
+      <div class="metric-sub">Across 6 divisions</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Mathematics avg</div>
+      <div class="metric-value">55.8<span style="font-size:16px;font-weight:400">%</span></div>
+      <div class="metric-sub">Div L–P · out of 300</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Science avg</div>
+      <div class="metric-value">60.6<span style="font-size:16px;font-weight:400">%</span></div>
+      <div class="metric-sub">Div L–P · out of 900</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">English avg</div>
+      <div class="metric-value">64.9<span style="font-size:16px;font-weight:400">%</span></div>
+      <div class="metric-sub">All 6 divs · out of 600</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Lang 2 avg</div>
+      <div class="metric-value">63.8<span style="font-size:16px;font-weight:400">%</span></div>
+      <div class="metric-sub">Hindi / Marathi · all divs</div>
+    </div>
+  </div>
+
+  <div class="section-label">Division comparison</div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchSubj('math',this)">Mathematics</button>
+    <button class="tab" onclick="switchSubj('sci',this)">Science</button>
+    <button class="tab" onclick="switchSubj('eng',this)">English</button>
+    <button class="tab" onclick="switchSubj('lang2',this)">Hindi / Marathi</button>
+    <button class="tab" onclick="switchSubj('ss',this)">Social Studies</button>
+  </div>
+
+  <div class="chart-grid">
+    <div class="card">
+      <div class="card-title"><span class="dot"></span><span id="bar-title">Average % by division — Mathematics</span></div>
+      <div style="position:relative;width:100%;height:230px">
+        <canvas id="barChart" role="img" aria-label="Bar chart of average marks by division for selected subject"></canvas>
+      </div>
+      <div class="legend">
+        <span class="leg"><span class="leg-sq" style="background:#2563eb"></span>Class average</span>
+        <span class="leg"><span class="leg-sq" style="background:#15803d"></span>Division high</span>
+        <span class="leg"><span class="leg-sq" style="background:#dc2626"></span>Division low</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="dot" style="background:#7c3aed"></span>All subjects avg — by division</div>
+      <div class="lollipop-legend" id="lollipop-legend"></div>
+      <div id="lollipop-wrap"></div>
+    </div>
+  </div>
+
+  <div class="section-label">Division detail — <span id="table-subj-label">Mathematics</span></div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Div</th><th>Students</th><th id="th-avg">Avg %</th>
+          <th>Highest</th><th>Lowest</th><th>Top scorer</th><th>Distribution</th>
+        </tr>
+      </thead>
+      <tbody id="div-table"></tbody>
+    </table>
+  </div>
+
+  <div class="section-label">Grade-wide records</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Subject</th><th>Grade avg</th><th>Highest %</th><th>Lowest %</th>
+          <th>Grade topper</th><th>Div</th><th>Needs support</th><th>Div</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Mathematics</strong></td>
+          <td><span class="pill pill-warn">55.6%</span></td>
+          <td><span class="pill pill-hi">96.3%</span></td>
+          <td><span class="pill pill-lo">10.0%</span></td>
+          <td style="font-size:12px">Aneesh Santosh Date</td><td><span class="div-tag">P</span></td>
+          <td style="font-size:12px">Tejas Suryakant Shetge</td><td><span class="div-tag">L</span></td>
+        </tr>
+        <tr>
+          <td><strong>Science</strong></td>
+          <td><span class="pill pill-warn">60.6%</span></td>
+          <td><span class="pill pill-hi">91.7%</span></td>
+          <td><span class="pill pill-lo">16.7%</span></td>
+          <td style="font-size:12px">Kamaksh Pankaj Pandey</td><td><span class="div-tag">O</span></td>
+          <td style="font-size:12px">Shravya Yuvraj Jagtap</td><td><span class="div-tag">O</span></td>
+        </tr>
+        <tr>
+          <td><strong>English</strong></td>
+          <td><span class="pill pill-mid">64.9%</span></td>
+          <td><span class="pill pill-hi">85.0%</span></td>
+          <td><span class="pill pill-lo">25.2%</span></td>
+          <td style="font-size:12px">Shardul Kiran Sable</td><td><span class="div-tag">L</span></td>
+          <td style="font-size:12px">Harshit Pravin Bobade</td><td><span class="div-tag">Q</span></td>
+        </tr>
+        <tr>
+          <td><strong>Hindi / Marathi</strong></td>
+          <td><span class="pill pill-mid">62.7%</span></td>
+          <td><span class="pill pill-hi">91.0%</span></td>
+          <td><span class="pill pill-lo">13.7%</span></td>
+          <td style="font-size:12px">Arya Hemant Kulkarni</td><td><span class="div-tag">P</span></td>
+          <td style="font-size:12px">Harshit Pravin Bobade</td><td><span class="div-tag">Q</span></td>
+        </tr>
+        <tr>
+          <td><strong>Social Studies</strong></td>
+          <td><span class="pill pill-mid">66.1%</span></td>
+          <td><span class="pill pill-hi">96.3%</span></td>
+          <td><span class="pill pill-lo">20.8%</span></td>
+          <td style="font-size:12px">Thwisha Ravindra Bang</td><td><span class="div-tag">M</span></td>
+          <td style="font-size:12px">Harshit Pravin Bobade</td><td><span class="div-tag">Q</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="stream-note">
+    <strong>Note:</strong> Division Q (Commerce stream) does not have Science in their curriculum; only 3 students have Mathematics marks — these are excluded from grade Math/Science averages. Div Q English, Hindi/Marathi and Social Studies are fully included. Lang 2 reflects Hindi or Marathi based on each student's opted language.
+  </div>
+
+</div>
+
+<div class="footer">
+  <span>Grade IX · Borivali · Combined Sem I + Sem II Results</span>
+  <span>All scores expressed as % for cross-subject comparison</span>
+</div>
+
+<script>
+const DATA={
+  divs:['L','M','N','O','P','Q'],
+  students:[33,37,39,33,34,45],
+  math:{
+    avg:[53.1,56.2,53.8,57.5,58.8,null],
+    max:[84.7,92.7,81.3,87.3,96.3,null],
+    min:[10.0,24.3,27.7,23.3,30.3,null],
+    top:['Shardul K. Sable','Thwisha R. Bang','Reyansh P. Sawant','Kamaksh P. Pandey','Aneesh S. Date','—']
+  },
+  sci:{
+    avg:[56.8,61.2,60.1,62.0,65.3,null],
+    max:[81.8,87.7,84.2,91.7,87.6,null],
+    min:[16.9,27.1,34.9,16.7,47.4,null],
+    top:['Arjun A. Juvekar','Thwisha R. Bang','Sharvaree S. Shinde','Kamaksh P. Pandey','Arya H. Kulkarni','—']
+  },
+  eng:{
+    avg:[70.8,68.9,67.8,68.0,68.5,49.6],
+    max:[85.0,81.3,81.2,81.3,81.0,70.0],
+    min:[46.7,43.8,47.7,55.2,46.8,25.2],
+    top:['Shardul K. Sable','Hiya V. Patel','Aarohi K. Solanki','Mrunal R. Brid','Ritika T. Wagh','Mitansh S. Mhatre']
+  },
+  lang2:{
+    avg:[61.0,66.3,66.1,68.9,70.3,47.9],
+    max:[85.0,81.7,81.7,86.7,91.0,75.7],
+    min:[30.3,36.3,42.0,54.3,41.7,13.7],
+    top:['Shardul K. Sable','Thwisha R. Bang','Navya V. Vadnere','Moksh H. Rawat','Arya H. Kulkarni','Hrudaya V. Sakhare']
+  },
+  ss:{
+    avg:[69.1,71.6,71.4,70.7,72.0,46.9],
+    max:[92.8,96.3,89.8,94.3,92.2,76.8],
+    min:[40.5,40.3,39.2,39.2,43.3,20.8],
+    top:['Manjiri N. Pawar','Thwisha R. Bang','Reyansh P. Sawant','Kamaksh P. Pandey','Arya H. Kulkarni','Vanita K. Arethia']
+  }
+};
+const LABELS={math:'Mathematics',sci:'Science',eng:'English',lang2:'Hindi / Marathi',ss:'Social Studies'};
+const SUBJ_KEYS=['math','sci','eng','lang2','ss'];
+const SUBJ_SHORT=['Maths','Science','English','Lang 2','Soc Studies'];
+const DIV_COLORS=['#2563eb','#15803d','#7c3aed','#d97706','#db2777','#6b7280'];
+
+let barChart, curSubj='math';
+
+function buildBar(subj){
+  const d=DATA[subj];
+  const avgs=d.avg.map(v=>v??0);
+  const maxs=d.max.map(v=>v??0);
+  const mins=d.min.map(v=>v??0);
+  if(barChart)barChart.destroy();
+  barChart=new Chart(document.getElementById('barChart'),{
+    type:'bar',
+    data:{
+      labels:DATA.divs,
+      datasets:[
+        {label:'Avg %',data:avgs,backgroundColor:'#2563eb99',borderColor:'#2563eb',borderWidth:1.5,borderRadius:4,borderSkipped:false},
+        {label:'High %',data:maxs,backgroundColor:'#15803d88',borderColor:'#15803d',borderWidth:1.5,borderRadius:4,borderSkipped:false},
+        {label:'Low %',data:mins,backgroundColor:'#dc262688',borderColor:'#dc2626',borderWidth:1.5,borderRadius:4,borderSkipped:false}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y.toFixed(1)}%`}}},
+      scales:{
+        y:{min:0,max:100,ticks:{callback:v=>v+'%',font:{size:11},color:'#888'},grid:{color:'rgba(128,128,128,0.1)'},border:{display:false}},
+        x:{ticks:{font:{size:12,weight:'500'},color:'#888'},grid:{display:false},border:{display:false}}
+      }
+    }
+  });
+}
+
+function buildLollipop(){
+  const wrap=document.getElementById('lollipop-wrap');
+  const leg=document.getElementById('lollipop-legend');
+  leg.innerHTML=DATA.divs.map((d,i)=>`
+    <span class="lollipop-legend-item">
+      <span class="lollipop-legend-circle" style="border-color:${DIV_COLORS[i]};background:${DIV_COLORS[i]}22"></span>
+      <span>Div ${d}</span>
+    </span>`).join('');
+
+  wrap.innerHTML=SUBJ_KEYS.map((key,si)=>{
+    const rows=DATA.divs.map((div,di)=>{
+      const avg=DATA[key].avg[di];
+      if(avg===null){
+        return `<div class="lollipop-row">
+          <span class="lollipop-div">${div}</span>
+          <div class="lollipop-track"></div>
+          <span class="lollipop-na">no data</span>
+        </div>`;
+      }
+      const pct=avg;
+      const col=DIV_COLORS[di];
+      return `<div class="lollipop-row">
+        <span class="lollipop-div">${div}</span>
+        <div class="lollipop-track">
+          <div class="lollipop-stem" style="width:${pct}%;background:${col}44"></div>
+          <div class="lollipop-circle" style="left:${pct}%;border-color:${col};background:var(--surface)"
+               data-tip="${pct.toFixed(1)}%"></div>
+        </div>
+        <span class="lollipop-label">${pct.toFixed(1)}%</span>
+      </div>`;
+    }).join('');
+
+    return `<div style="margin-bottom:18px">
+      <div style="font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin-bottom:8px">${SUBJ_SHORT[si]}</div>
+      ${rows}
+    </div>`;
+  }).join('');
+}
+
+function pillClass(v){return v>=70?'pill-hi':v>=55?'pill-mid':'pill-lo';}
+function barColor(v){return v>=70?'#15803d':v>=55?'#2563eb':'#dc2626';}
+
+function buildTable(subj){
+  const d=DATA[subj];
+  document.getElementById('table-subj-label').textContent=LABELS[subj];
+  const tb=document.getElementById('div-table');
+  tb.innerHTML='';
+  DATA.divs.forEach((div,i)=>{
+    const avg=d.avg[i];const max=d.max[i];const min=d.min[i];
+    if(avg===null){
+      tb.innerHTML+=`<tr>
+        <td><span class="div-tag">${div}</span></td>
+        <td style="font-family:'DM Mono',monospace">${DATA.students[i]}</td>
+        <td><span class="pill pill-na">—</span></td>
+        <td colspan="4" style="color:var(--text3);font-size:12px;font-style:italic">Not in curriculum for Div ${div}</td>
+      </tr>`;return;
+    }
+    const pc=pillClass(avg);const bc=barColor(avg);const bw=Math.round(avg);
+    tb.innerHTML+=`<tr>
+      <td><span class="div-tag">${div}</span></td>
+      <td style="font-family:'DM Mono',monospace">${DATA.students[i]}</td>
+      <td><span class="pill ${pc}">${avg.toFixed(1)}%</span></td>
+      <td><span class="pill pill-hi">${max.toFixed(1)}%</span></td>
+      <td><span class="pill pill-lo">${min.toFixed(1)}%</span></td>
+      <td style="font-size:12px">${d.top[i]}</td>
+      <td style="min-width:100px"><div class="bar-bg"><div class="bar-fill" style="width:${bw}%;background:${bc}"></div></div></td>
+    </tr>`;
+  });
+}
+
+function switchSubj(subj,btn){
+  curSubj=subj;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('bar-title').textContent='Average % by division — '+LABELS[subj];
+  buildBar(subj);buildTable(subj);
+}
+
+buildBar('math');
+buildLollipop();
+buildTable('math');
+</script>
+</body>
+</html>
